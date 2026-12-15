@@ -29,7 +29,21 @@ export function resolveRedirect(query: string, defaultTrigger: string, table: st
   if (!target) return undefined;
 
   // `!gh` alone opens github.com, not an empty search.
-  if (!terms) return `https://${target.domain}`;
-  // Keep `/` readable for formats like `!ghr t3dotgg/unduck`.
-  return target.url.replace("{{{s}}}", encodeURIComponent(terms).replace(/%2F/g, "/"));
+  // (A bang that puts the search in its domain has no site to open without one.)
+  if (!terms && target.domain.includes("{{{s}}}")) return undefined;
+  // Fill every placeholder. Keep `/` readable for formats like `!ghr t3dotgg/unduck`, but only
+  // once the URL is past its host: `!tor evil.example/` must not be able to change the host.
+  const encoded = encodeURIComponent(terms);
+  const url = !terms
+    ? `https://${target.domain}`
+    : target.url.replace(/\{\{\{s\}\}\}/g, (_, offset: number, url: string) =>
+        /^[a-z]+:\/\/[^/]*\//i.test(url.slice(0, offset)) ? encoded.replace(/%2F/g, "/") : encoded,
+      );
+  // A search in the domain (`!tor a b`) can make an invalid host, and `location.replace` would
+  // throw. Give no answer for that or for a non-web URL, and let the caller fall back.
+  try {
+    return /^https?:$/.test(new URL(url).protocol) ? url : undefined;
+  } catch {
+    return undefined;
+  }
 }
