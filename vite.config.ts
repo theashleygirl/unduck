@@ -30,8 +30,12 @@ function inlineRedirect(): Plugin {
       const [chunk] = [result].flat().flatMap((r) => ("output" in r ? r.output : []));
       if (chunk?.type !== "chunk") throw new Error("inline-redirect: no build output");
 
+      // Bang data could hold `<!--` or `<script`, which would break the inline script's HTML
+      // parsing. The minifier undoes escapes in `define`, so escape after bundling. redirect.ts has
+      // neither sequence itself, so every match is inside a string, where `\x3C` is still `<`.
+      const code = chunk.code.replace(/<(?=!--|\/?script)/gi, "\\x3C");
       // A function replacement, because the code contains `$` patterns.
-      return html.replace("<!--inline-redirect-->", () => `<script>${chunk.code}</script>`);
+      return html.replace("<!--inline-redirect-->", () => `<script>${code}</script>`);
     },
   };
 }

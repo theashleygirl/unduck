@@ -6,6 +6,8 @@ const table = [
   "",
   "g\twww.google.com\thttps://www.google.com/search?q={{{s}}}",
   "gh\tgithub.com\thttps://github.com/search?q={{{s}}}",
+  "tor\t{{{s}}}.tor2web.org\thttp://{{{s}}}.tor2web.org/",
+  "gn\tnews.google.com\thttps://news.google.com/q/{{{s}}}/{{{s}}}",
   "ghr\tgithub.com\thttps://github.com/{{{s}}}",
   "",
 ].join("\n");
@@ -46,4 +48,20 @@ test("a partial table answers only what it knows", () => {
   assert.equal(resolveRedirect("hello", "g", hot, false), "https://www.google.com/search?q=hello");
   assert.equal(resolveRedirect("!ghr t3dotgg/unduck", "g", hot, false), undefined);
   assert.equal(resolveRedirect("hello", "ghr", hot, false), undefined);
+});
+
+test("every placeholder is filled", () => {
+  assert.equal(resolve("!gn a b"), "https://news.google.com/q/a%20b/a%20b");
+});
+
+test("a search in the host cannot change the host", () => {
+  // The host would be invalid, so there is no answer and the caller falls back.
+  assert.equal(resolve("!tor evil.example/"), undefined);
+  assert.equal(resolve("!tor torproject"), "http://torproject.tor2web.org/");
+  assert.equal(resolve("!tor"), undefined);
+});
+
+test("a non-web URL is never returned", () => {
+  const js = "\njs\texample.com\tjavascript:alert({{{s}}})\n";
+  assert.equal(resolveRedirect("!js 1", "js", js, true), undefined);
 });

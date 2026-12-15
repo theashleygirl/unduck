@@ -4,15 +4,18 @@ import { resolveRedirect } from "./resolve.ts";
 
 if (location.hostname === "unduck.link") {
   // Plausible pageview. A beacon does not delay the redirect, and the search query is not sent.
-  navigator.sendBeacon(
-    "https://plausible.io/api/event",
-    JSON.stringify({
-      name: "pageview",
-      url: `${location.origin}/`,
-      domain: location.hostname,
-      referrer: document.referrer || null,
-    }),
-  );
+  // Analytics must never block the redirect, so any failure is ignored.
+  try {
+    navigator.sendBeacon(
+      "https://plausible.io/api/event",
+      JSON.stringify({
+        name: "pageview",
+        url: `${location.origin}/`,
+        domain: location.hostname,
+        referrer: document.referrer || null,
+      }),
+    );
+  } catch {}
 }
 
 // Read the constant once: the build replaces each use with the full string.
@@ -20,7 +23,11 @@ const hotBangs = __HOT_BANGS__;
 const query = new URLSearchParams(location.search).get("q")?.trim();
 
 if (query) {
-  const defaultTrigger = localStorage.getItem("default-bang") ?? "ddg";
+  // Storage can throw when the browser blocks site data.
+  let defaultTrigger = "ddg";
+  try {
+    defaultTrigger = (localStorage.getItem("default-bang") ?? "ddg").toLowerCase();
+  } catch {}
   const redirect = (table: string, isComplete: boolean) => {
     const url = resolveRedirect(query, defaultTrigger, table, isComplete);
     if (url) location.replace(url);
@@ -33,6 +40,9 @@ if (query) {
     fetch("/bangs.txt")
       .then((response) => (response.ok ? response.text() : hotBangs))
       .catch(() => hotBangs)
-      .then((table) => redirect(table, true));
+      .then((table) => {
+        // Last resort, so a failed lookup never leaves a blank page.
+        if (!redirect(table, true)) location.replace(`https://duckduckgo.com/?q=${encodeURIComponent(query)}`);
+      });
   }
 }

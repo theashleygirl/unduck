@@ -2,5 +2,6 @@
   { "t": "t3", "d": "www.t3.chat", "u": "https://www.t3.chat/new?q={{{s}}}" },
   { "t": "npmx", "d": "npmx.dev", "u": "https://npmx.dev/search?q={{{s}}}" },
   { "t": "ddg", "d": "duckduckgo.com", "u": "https://duckduckgo.com/?q={{{s}}}" },
-  { "t": "chatgpt", "d": "www.chatgpt.com", "u": "https://chatgpt.com/?q={{{s}}}" }
+  { "t": "chatgpt", "d": "www.chatgpt.com", "u": "https://chatgpt.com/?q={{{s}}}" },
+  { "t": "rtt", "d": "www.realtimetrains.co.uk", "u": "https://www.realtimetrains.co.uk/search/handler?location={{{s}}}&toc=All&timespan=now&call_previous=&call_subsequent=&show=all&order=wtt&live=all&stp_wtt=1&stp_var=1&stp_stp=1&stp_can=0&type=detailed" }
 ]
